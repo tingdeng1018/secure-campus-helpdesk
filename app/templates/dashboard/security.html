@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Security Analytics - Sentinel Dashboard{% endblock %}
+
+{% block head %}
+    <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard-security-extracted.css') }}">
+{% endblock %}
+
+{% block main_class %}container-fluid py-5 px-4 lg:px-8{% endblock %}
+
+{% block content %}
+<div id="security-dashboard" data-events-url="{{ url_for('dashboard.security_events_api', **{'from': chart_start, 'to': chart_end, 'event_type': filters.get('event_type') or none}) }}" class="flex flex-col md:flex-row justify-between items-end mb-10 gap-4">
+    <div>
+        <div class="flex items-center gap-2 mb-2">
+            <div class="w-2 h-6 bg-blue-600 rounded-full"></div>
+            <h1 class="text-3xl font-bold tracking-tighter text-white">Security Analytics</h1>
+        </div>
+        <p class="text-gray-500 text-sm">Comprehensive monitoring of threat vectors and system integrity.</p>
+    </div>
+    <div class="flex items-center gap-4">
+        <p class="text-sm text-gray-300">Unacknowledged alerts (all time): <strong>{{ unacknowledged }}</strong></p>
+        <form method="get" action="{{ url_for('dashboard.export_security_logs') }}" class="flex flex-wrap items-center gap-2">
+            <input name="from" type="date" class="bg-[#111] border border-gray-800 text-gray-300 rounded-md px-2 py-2 text-xs">
+            <input name="to" type="date" class="bg-[#111] border border-gray-800 text-gray-300 rounded-md px-2 py-2 text-xs">
+            <button class="bg-blue-700 hover:bg-blue-600 text-white px-4 py-2 rounded-md text-xs font-bold transition-all shadow-lg shadow-blue-900/20" type="submit">
+                Export Logs
+            </button>
+        </form>
+    </div>
+</div>
+
+<form method="get" class="flex flex-wrap items-end gap-4 mb-6" aria-label="Chart date range">
+    <input type="hidden" name="event_type" value="{{ filters.get('event_type', '') }}">
+    <input type="hidden" name="search" value="{{ filters.get('search', '') }}">
+    <label>Chart start date <input name="from" type="date" value="{{ chart_start }}" required class="form-control"></label>
+    <label>Chart end date <input name="to" type="date" value="{{ chart_end }}" required class="form-control"></label>
+    <button type="submit" class="btn btn-primary">Update charts</button>
+</form>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+    <div class="lg:col-span-2 bg-card rounded-xl p-6 relative overflow-hidden">
+        <div class="flex justify-between items-center mb-8 relative z-10">
+            <h3 class="text-sm font-bold text-gray-400 uppercase tracking-widest">Attack Frequency</h3>
+            <span class="bg-red-500/10 text-red-500 border border-red-500/20 px-2 py-1 rounded text-[9px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> {{ chart_start }} to {{ chart_end }}
+                </span>
+        </div>
+        <div class="h-64 relative z-10">
+            <p id="securityChartMessage" class="hidden text-sm text-gray-500 pt-12 text-center" role="status" aria-live="polite"></p>
+            <canvas id="securityChart"></canvas>
+        </div>
+    </div>
+
+    <div class="bg-card rounded-xl p-6 flex flex-col">
+        <h3 class="text-sm font-bold text-gray-400 uppercase tracking-widest mb-8">Threat Composition</h3>
+        <div class="flex-1 flex flex-col items-center justify-center relative mb-8">
+            <div class="w-40 h-40">
+                <canvas id="typeDonutChart"></canvas>
+            </div>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                <div id="chartEventTotal" class="text-2xl font-bold text-white">0</div>
+                <div class="text-[8px] font-bold text-gray-500 uppercase tracking-widest">Total Events</div>
+            </div>
+        </div>
+        <div class="space-y-3" id="chartLegend"></div>
+    </div>
+</div>
+
+<section class="bg-card rounded-xl mb-6 p-4">
+    <form method="get" class="flex flex-wrap items-center gap-4">
+        <input type="hidden" name="from" value="{{ chart_start }}">
+        <input type="hidden" name="to" value="{{ chart_end }}">
+        <div class="flex-1 min-w-[200px] relative">
+            <input id="search" name="search" class="w-full bg-[#0A0A0A] border border-gray-800 text-white rounded-md pl-10 pr-4 py-2 text-xs focus:border-blue-600 outline-none transition-all" 
+                   value="{{ filters.get('search', '') }}" placeholder="Search IP, path, or payload...">
+        </div>
+        <div class="w-full md:w-48">
+            <select id="event_type" name="event_type" class="w-full bg-[#0A0A0A] border border-gray-800 text-white rounded-md px-3 py-2 text-xs focus:border-blue-600 outline-none appearance-none">
+                <option value="">All Attack Types</option>
+                {% for event_type in event_types %}
+                    <option value="{{ event_type }}" {% if filters.get('event_type') == event_type %}selected{% endif %}>{{ event_type }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="bg-gray-800 hover:bg-gray-700 text-white px-6 py-2 rounded-md text-xs font-bold transition-all">
+            Apply Filters
+        </button>
+    </form>
+</section>
+
+<section class="bg-card rounded-xl mb-6 p-4">
+    <form method="post" action="{{ url_for('dashboard.update_security_settings_view') }}" class="flex flex-wrap items-end gap-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div>
+            <label for="login_failure_limit" class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Failure Threshold</label>
+            <input id="login_failure_limit" name="login_failure_limit" type="number" min="1" max="20" value="{{ settings.login_failure_limit }}"
+                   class="bg-[#0A0A0A] border border-gray-800 text-white rounded-md px-3 py-2 text-xs w-32">
+        </div>
+        <div>
+            <label for="login_lock_minutes" class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Lock Minutes</label>
+            <input id="login_lock_minutes" name="login_lock_minutes" type="number" min="1" max="240" value="{{ settings.login_lock_minutes }}"
+                   class="bg-[#0A0A0A] border border-gray-800 text-white rounded-md px-3 py-2 text-xs w-32">
+        </div>
+        <div>
+            <label for="login_attempt_window_minutes" class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Failure Window (Minutes)</label>
+            <input id="login_attempt_window_minutes" name="login_attempt_window_minutes" type="number" min="1" max="240" value="{{ settings.login_attempt_window_minutes }}"
+                   class="bg-[#0A0A0A] border border-gray-800 text-white rounded-md px-3 py-2 text-xs w-40">
+        </div>
+        <button type="submit" class="bg-gray-800 hover:bg-gray-700 text-white px-5 py-2 rounded-md text-xs font-bold">Save Security Settings</button>
+    </form>
+</section>
+
+<section class="bg-card rounded-xl overflow-hidden shadow-2xl">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs whitespace-nowrap">
+            <thead class="bg-[#1C1C1C] text-[10px] uppercase text-gray-500 font-bold border-b border-white/5">
+                <tr>
+                    <th class="px-6 py-4"><a class="hover:text-white" href="{{ url_for('dashboard.security', search=filters.get('search', ''), event_type=filters.get('event_type', ''), sort_by='timestamp', sort_dir='asc' if filters.get('sort_by') == 'timestamp' and filters.get('sort_dir') == 'desc' else 'desc', **{'from': chart_start, 'to': chart_end}) }}">Timestamp</a></th>
+                    <th class="px-6 py-4"><a class="hover:text-white" href="{{ url_for('dashboard.security', search=filters.get('search', ''), event_type=filters.get('event_type', ''), sort_by='event_type', sort_dir='asc' if filters.get('sort_by') == 'event_type' and filters.get('sort_dir') == 'desc' else 'desc', **{'from': chart_start, 'to': chart_end}) }}">Type</a></th>
+                    <th class="px-6 py-4"><a class="hover:text-white" href="{{ url_for('dashboard.security', search=filters.get('search', ''), event_type=filters.get('event_type', ''), sort_by='source_ip', sort_dir='asc' if filters.get('sort_by') == 'source_ip' and filters.get('sort_dir') == 'desc' else 'desc', **{'from': chart_start, 'to': chart_end}) }}">Source IP</a></th>
+                    <th class="px-6 py-4">Request Path</th>
+                    <th class="px-6 py-4">Payload</th>
+                    <th class="px-6 py-4 text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-white/5">
+                {% for log in logs.rows %}
+                <tr class="hover:bg-white/[0.02] transition-colors group">
+                    <td class="px-6 py-4 text-gray-400 font-mono text-[11px]">{{ log.timestamp }}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-0.5 rounded border text-[9px] font-bold uppercase tracking-wider">
+                            {{ log.event_type }}
+                        </span>
+                        {% if log.matched_pattern %}
+                            <div class="text-[9px] text-gray-500 mt-1 max-w-48 truncate" title="{{ log.matched_pattern }}">Rule: {{ log.matched_pattern }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 font-bold text-gray-300">{{ log.source_ip }}</td>
+                    <td class="px-6 py-4 text-gray-400">{{ log.request_path }}</td>
+                    <td class="px-6 py-4 max-w-xs truncate font-mono text-gray-500 group-hover:text-gray-300 transition-colors">
+                        {{ log.payload }}
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        {% if log.is_acknowledged %}
+                            <span class="text-[10px] font-bold text-emerald-500 uppercase">Acknowledged</span>
+                        {% else %}
+                            <form method="post" action="{{ url_for('dashboard.acknowledge_log', log_id=log.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="bg-gray-800 hover:bg-gray-700 text-white px-3 py-1.5 rounded text-[10px] font-bold uppercase">
+                                    Acknowledge
+                                </button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="px-6 py-20 text-center text-gray-600 italic">No security anomalies detected. System secure.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="p-4 border-t border-white/5 flex justify-between items-center bg-[#1C1C1C]/50">
+        <div class="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em]">
+            Page {{ logs.page }} of {{ logs.pages }}
+        </div>
+        <div class="flex gap-1">
+            {% for page_number in range(1, logs.pages + 1) %}
+                <a href="{{ url_for('dashboard.security', page=page_number, search=filters.get('search', ''), event_type=filters.get('event_type', ''), sort_by=filters.get('sort_by', 'timestamp'), sort_dir=filters.get('sort_dir', 'desc'), **{'from': chart_start, 'to': chart_end}) }}"
+                   class="w-8 h-8 flex items-center justify-center rounded transition-all font-bold text-[10px] 
+                          {% if logs.page == page_number %} bg-blue-600 text-white shadow-lg shadow-blue-900/40 {% else %} bg-gray-800 text-gray-400 hover:bg-gray-700 {% endif %}">
+                    {{ page_number }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/security_dashboard.js') }}"></script>
+{% endblock %}

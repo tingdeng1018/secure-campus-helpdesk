@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Users - Secure Campus Helpdesk{% endblock %}
+
+{% block main_class %}max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10{% endblock %}
+
+{% block content %}
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8 border-b border-gray-800 pb-6">
+    <div>
+        <h1 class="text-3xl font-bold tracking-tight text-white">User Management</h1>
+        <p class="text-gray-400 text-sm mt-2">Browse users, review roles, disable accounts, and reset passwords.</p>
+        <p class="text-xs text-gray-500 mt-2">Showing {{ users|length }} user{{ '' if users|length == 1 else 's' }}.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="{{ url_for('auth.register') }}" class="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm font-bold">
+            Register Student
+        </a>
+        <a href="{{ url_for('auth.admin_create_user') }}" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-md text-sm font-bold">
+            Create Administrator
+        </a>
+    </div>
+</div>
+
+<section class="bg-[#1A1A1A] border border-gray-800 rounded-xl p-4 mb-6">
+    <form method="get" class="grid grid-cols-1 md:grid-cols-[1fr_180px_auto] gap-3">
+        <input
+            name="search"
+            value="{{ filters.search }}"
+            class="bg-[#111] border border-gray-700 text-white rounded-md px-4 py-2 text-sm outline-none focus:border-blue-500"
+            placeholder="Search username or email"
+        >
+        <select name="role" class="bg-[#111] border border-gray-700 text-white rounded-md px-3 py-2 text-sm outline-none focus:border-blue-500">
+            <option value="">All roles</option>
+            {% for role in roles %}
+                <option value="{{ role }}" {% if filters.role == role %}selected{% endif %}>{{ role|title }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="bg-gray-800 hover:bg-gray-700 text-white px-5 py-2 rounded-md text-sm font-bold">Filter</button>
+    </form>
+</section>
+
+<section class="bg-[#1A1A1A] border border-gray-800 rounded-xl overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-[#111] text-gray-400 uppercase text-[10px] tracking-widest">
+                <tr>
+                    <th class="text-left px-5 py-3">User</th>
+                    <th class="text-left px-5 py-3">Role</th>
+                    <th class="text-left px-5 py-3">Status</th>
+                    <th class="text-left px-5 py-3">Tickets</th>
+                    <th class="text-left px-5 py-3">Created</th>
+                    <th class="text-left px-5 py-3">Last Login</th>
+                    <th class="text-right px-5 py-3">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+                {% for user in users %}
+                <tr class="text-gray-300 align-top">
+                    <td class="px-5 py-4">
+                        <div class="font-bold text-white">{{ user.username }}</div>
+                        <div class="text-xs text-gray-500">{{ user.email }}</div>
+                    </td>
+                    <td class="px-5 py-4">{{ user.role|title }}</td>
+                    <td class="px-5 py-4">
+                        {% if user.is_active %}
+                            <span class="text-green-400 text-xs font-bold">Active</span>
+                        {% else %}
+                            <span class="text-red-400 text-xs font-bold">Disabled</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-5 py-4">{{ user.ticket_count }}</td>
+                    <td class="px-5 py-4 text-xs text-gray-500">{{ user.created_at }}</td>
+                    <td class="px-5 py-4 text-xs text-gray-500">{{ user.last_login or 'Never' }}</td>
+                    <td class="px-5 py-4">
+                        <div class="flex flex-col lg:flex-row justify-end gap-2">
+                            <form method="post" action="{{ url_for('auth.admin_set_user_active', user_id=user.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="is_active" value="{{ 0 if user.is_active else 1 }}">
+                                <button type="submit" class="w-full lg:w-auto bg-gray-800 hover:bg-gray-700 text-white px-3 py-1.5 rounded text-xs font-bold">
+                                    {{ "Disable" if user.is_active else "Enable" }}
+                                </button>
+                            </form>
+                            <form method="post" action="{{ url_for('auth.admin_reset_user_password', user_id=user.id) }}" class="flex gap-2">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input
+                                    name="password"
+                                    type="password"
+                                    required
+                                    placeholder="New password"
+                                    class="min-w-36 bg-[#111] border border-gray-700 text-white rounded px-3 py-1.5 text-xs outline-none focus:border-blue-500"
+                                >
+                                <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded text-xs font-bold">
+                                    Reset
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="px-5 py-12 text-center text-gray-500">No users found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

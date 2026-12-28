@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Systems Command - Secure Campus Helpdesk{% endblock %}
+{% block main_class %}max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-3xl font-bold tracking-tight text-white mb-2">Systems Command</h1>
+    <p class="text-gray-400 text-sm">Real-time status overview for campus helpdesk operations and security oversight.</p>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-5 mb-8">
+    <div class="bg-[#1A1A1A] border border-gray-800 rounded-xl p-5 shadow-xl">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-6">Total Tickets</div>
+        <div class="text-4xl font-bold text-white">{{ metrics.total_tickets }}</div>
+        <p class="text-xs text-gray-500 mt-2">All recorded support requests</p>
+    </div>
+    <div class="bg-[#1A1A1A] border border-gray-800 rounded-xl p-5 shadow-xl">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-6">Unresolved</div>
+        <div class="text-4xl font-bold text-white">{{ metrics.unresolved_tickets }}</div>
+        <p class="text-xs text-gray-500 mt-2">Submitted or in-progress work</p>
+    </div>
+    <a href="{{ url_for('tickets.index', assigned_to='unassigned') }}" class="bg-[#1A1A1A] border border-gray-800 rounded-xl p-5 shadow-xl hover:border-blue-700">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-6">Unassigned</div>
+        <div class="text-4xl font-bold text-white">{{ metrics.unassigned_tickets }}</div>
+        <p class="text-xs text-gray-500 mt-2">Tickets without an owner</p>
+    </a>
+    <div class="bg-[#211111] border border-red-900/40 rounded-xl p-5 shadow-xl">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-red-500 mb-6">Critical / High</div>
+        <div class="text-4xl font-bold text-red-500">{{ metrics.critical_tickets }}</div>
+        <p class="text-xs text-red-300/70 mt-2">Needs priority attention</p>
+    </div>
+    <div class="bg-[#0A3254] border border-blue-500/20 rounded-xl p-5 shadow-xl">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-blue-200 mb-6">Security Events</div>
+        <div class="text-4xl font-bold text-white">{{ metrics.security_events }}</div>
+        <p class="text-xs text-blue-200/70 mt-2">Middleware-blocked requests</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <section class="lg:col-span-2 bg-[#1A1A1A] border border-gray-800 rounded-xl overflow-hidden shadow-2xl">
+        <div class="p-5 border-b border-gray-800 flex flex-wrap justify-between items-center gap-3">
+            <h2 class="text-lg font-bold text-white">Recent Ticket Queue</h2>
+            <div class="flex gap-4">
+                <a href="{{ url_for('dashboard.export_tickets') }}" class="text-xs font-bold text-gray-400 hover:text-white">Export CSV</a>
+                <a href="{{ url_for('tickets.index') }}" class="text-xs font-bold text-blue-400 hover:text-blue-300">View All</a>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm whitespace-nowrap">
+                <thead class="bg-[#141414] text-[10px] uppercase text-gray-500 font-bold border-b border-gray-800">
+                    <tr>
+                        <th class="px-5 py-3">Ticket</th>
+                        <th class="px-5 py-3">Requester</th>
+                        <th class="px-5 py-3">Status</th>
+                        <th class="px-5 py-3 text-right">Priority</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800">
+                    {% for ticket in metrics.recent_tickets %}
+                    <tr class="hover:bg-[#202020] transition-colors">
+                        <td class="px-5 py-4">
+                            <div class="font-bold text-gray-200 text-sm">{{ ticket.title }}</div>
+                            <div class="text-[11px] text-gray-500">#{{ ticket.id }} - {{ ticket.category }}</div>
+                        </td>
+                        <td class="px-5 py-4 text-xs font-semibold text-gray-300">{{ ticket.username }}</td>
+                        <td class="px-5 py-4">
+                            <span class="bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">{{ ticket.status }}</span>
+                        </td>
+                        <td class="px-5 py-4 text-right text-[10px] font-bold uppercase tracking-widest text-gray-300">{{ ticket.priority }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="px-5 py-12 text-center text-gray-500">No tickets recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="bg-[#1A1A1A] border border-gray-800 rounded-xl p-5 shadow-2xl">
+        <div class="flex justify-between items-center mb-5">
+            <h2 class="text-lg font-bold text-white">Security Pulse</h2>
+            <div class="flex gap-3">
+                <a href="{{ url_for('dashboard.audit_logs') }}" class="text-xs font-bold text-gray-400 hover:text-white">Audit</a>
+                <a href="{{ url_for('dashboard.security') }}" class="text-xs font-bold text-blue-400 hover:text-blue-300">Open</a>
+            </div>
+        </div>
+        <div class="space-y-5 relative before:absolute before:inset-y-0 before:left-1.5 before:w-px before:bg-gray-800">
+            {% for event in metrics.recent_security %}
+            <div class="relative pl-6">
+                <div class="absolute left-0 top-1.5 w-3 h-3 rounded-full border-[3px] border-[#1A1A1A] {% if event.event_type == 'SQLI' %}bg-red-500{% elif event.event_type == 'XSS' %}bg-orange-500{% else %}bg-blue-500{% endif %}"></div>
+                <h3 class="text-xs font-bold text-gray-300 uppercase tracking-wide mb-1">{{ event.event_type }}</h3>
+                <p class="text-xs text-gray-500 leading-relaxed mb-1 text-break">{{ event.payload }}</p>
+                <span class="text-[10px] font-medium text-gray-600">{{ event.source_ip }} - {{ event.timestamp }}</span>
+            </div>
+            {% else %}
+            <div class="text-sm text-gray-500">No security events recorded.</div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

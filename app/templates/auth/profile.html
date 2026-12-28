@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Profile - Secure Campus Helpdesk{% endblock %}
+
+{% block main_class %}max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10{% endblock %}
+
+{% block content %}
+<div class="mb-8 border-b border-gray-800 pb-6">
+    <h1 class="text-3xl font-bold tracking-tight text-white">Profile</h1>
+    <p class="text-gray-400 text-sm mt-2">Update your profile name and change your own password.</p>
+</div>
+
+<form method="post" class="bg-[#1A1A1A] border border-gray-800 rounded-xl p-6 md:p-8 shadow-2xl space-y-6">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-2">
+            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-widest" for="username">Username</label>
+            <input id="username" value="{{ user.username }}" disabled class="w-full bg-[#111] border border-gray-700 text-gray-500 rounded-md px-4 py-2.5">
+        </div>
+        <div class="space-y-2">
+            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-widest" for="role">Role</label>
+            <input id="role" value="{{ user.role|title }}" disabled class="w-full bg-[#111] border border-gray-700 text-gray-500 rounded-md px-4 py-2.5">
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-2">
+            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-widest" for="full_name">Full Name</label>
+            <input id="full_name" name="full_name" value="{{ user.full_name or '' }}" maxlength="100" autocomplete="name" class="w-full bg-[#111] border border-gray-700 text-white rounded-md px-4 py-2.5 outline-none focus:border-blue-500">
+        </div>
+        <div class="space-y-2">
+            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-widest" for="email">Email</label>
+            <input id="email" value="{{ user.email }}" disabled class="w-full bg-[#111] border border-gray-700 text-gray-500 rounded-md px-4 py-2.5">
+        </div>
+    </div>
+
+    <div class="pt-4 border-t border-gray-800">
+        <h2 class="text-lg font-bold text-white mb-4">Change Password</h2>
+    </div>
+
+    <div class="space-y-2">
+        <label class="text-[10px] font-bold text-gray-400 uppercase tracking-widest" for="new_password">New Password</label>
+        <input id="new_password" name="new_password" type="password" minlength="8" maxlength="128" autocomplete="new-password" class="w-full bg-[#111] border border-gray-700 text-white rounded-md px-4 py-2.5 outline-none focus:border-blue-500">
+    </div>
+
+    <div class="space-y-2">
+        <label class="text-[10px] font-bold text-gray-400 uppercase tracking-widest" for="confirm_password">Confirm Password</label>
+        <input id="confirm_password" name="confirm_password" type="password" minlength="8" maxlength="128" autocomplete="new-password" class="w-full bg-[#111] border border-gray-700 text-white rounded-md px-4 py-2.5 outline-none focus:border-blue-500">
+        <p class="text-xs text-gray-500">Leave both password fields empty to save only your profile name. Your email and role cannot be changed here.</p>
+    </div>
+
+    <div class="pt-4 border-t border-gray-800 flex justify-end">
+        <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-md text-sm font-bold">Save Profile</button>
+    </div>
+</form>
+{% endblock %}

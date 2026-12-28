@@ -1,0 +1,86 @@
+{% extends "student_live_fragment.html" if live else "base.html" %}
+{% block title %}My Tickets - Secure Campus Helpdesk{% endblock %}
+
+{% block main_class %}max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8{% endblock %}
+
+{% block content %}
+{% if not live %}
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-3xl font-bold text-white mb-2">My Tickets</h1>
+        <p class="text-gray-400 text-sm">Review updates and continue conversations with the helpdesk.</p>
+    </div>
+    <a href="{{ url_for('tickets.new_ticket') }}" class="bg-blue-700 hover:bg-blue-600 text-white px-4 py-2.5 rounded-md text-sm font-bold">New Ticket</a>
+</div>
+
+<form method="get" class="bg-[#1A1A1A] border border-gray-800 rounded-lg p-4 mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+    <label class="lg:col-span-2">
+        <span class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Search tickets</span>
+        <input name="search" value="{{ filters.get('search', '') }}" placeholder="Title, description or ticket ID" class="w-full bg-[#111] border border-[#333] text-white rounded-md px-3 py-2 text-sm">
+    </label>
+    <label>
+        <span class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Status</span>
+        <select name="status" class="w-full bg-[#111] border border-[#333] text-white rounded-md px-3 py-2 text-sm">
+            <option value="">All statuses</option>
+            {% for status in statuses %}<option value="{{ status }}" {% if filters.get('status') == status %}selected{% endif %}>{{ status }}</option>{% endfor %}
+        </select>
+    </label>
+    <label>
+        <span class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Category</span>
+        <select name="category" class="w-full bg-[#111] border border-[#333] text-white rounded-md px-3 py-2 text-sm">
+            <option value="">All categories</option>
+            {% for category in categories %}<option value="{{ category }}" {% if filters.get('category') == category %}selected{% endif %}>{{ category }}</option>{% endfor %}
+        </select>
+    </label>
+    <label>
+        <span class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Sort by</span>
+        <select name="sort_by" class="w-full bg-[#111] border border-[#333] text-white rounded-md px-3 py-2 text-sm">
+            {% for field in ('created_at', 'updated_at', 'status', 'priority', 'category', 'title') %}<option value="{{ field }}" {% if filters.get('sort_by', 'created_at') == field %}selected{% endif %}>{{ field.replace('_', ' ')|title }}</option>{% endfor %}
+        </select>
+    </label>
+    <label>
+        <span class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Order</span>
+        <select name="sort_dir" class="w-full bg-[#111] border border-[#333] text-white rounded-md px-3 py-2 text-sm">
+            <option value="desc" {% if filters.get('sort_dir', 'desc') == 'desc' %}selected{% endif %}>Newest / Z-A</option>
+            <option value="asc" {% if filters.get('sort_dir') == 'asc' %}selected{% endif %}>Oldest / A-Z</option>
+        </select>
+    </label>
+    <div class="flex items-end gap-2">
+        <button class="flex-1 bg-gray-800 hover:bg-gray-700 text-white rounded-md px-3 py-2 text-sm font-bold" type="submit">Apply</button>
+        <a class="text-gray-400 hover:text-white text-sm px-2 py-2" href="{{ url_for('tickets.index') }}">Clear</a>
+    </div>
+</form>
+{% endif %}
+
+<section data-student-ticket-live class="bg-[#1A1A1A] border border-gray-800 rounded-lg overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead class="bg-[#141414] text-[10px] uppercase text-gray-500 font-bold border-b border-gray-800">
+                <tr><th class="px-5 py-3">Ticket</th><th class="px-5 py-3">Category</th><th class="px-5 py-3">Status</th><th class="px-5 py-3">Priority</th><th class="px-5 py-3">Last updated</th><th class="px-5 py-3"></th></tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+                {% for ticket in tickets %}
+                <tr class="hover:bg-[#202020]">
+                    <td class="px-5 py-4"><div class="font-semibold text-white">{{ ticket.title }}</div><div class="text-xs text-gray-500 mt-1">#{{ ticket.id }}</div></td>
+                    <td class="px-5 py-4 text-gray-300">{{ ticket.category }}</td>
+                    <td class="px-5 py-4"><span class="px-2 py-1 rounded border border-gray-700 text-xs text-gray-200">{{ ticket.status }}</span></td>
+                    <td class="px-5 py-4 text-gray-300">{{ ticket.priority }}</td>
+                    <td class="px-5 py-4 text-gray-400 text-xs">{{ ticket.updated_at }}</td>
+                    <td class="px-5 py-4 text-right"><a class="text-blue-400 hover:text-blue-300 font-semibold" href="{{ url_for('tickets.detail', ticket_id=ticket.id) }}">Open</a></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="px-5 py-14 text-center text-gray-500">
+                    {% if filters.get('search') or filters.get('status') or filters.get('category') %}No tickets match these filters. <a class="text-blue-400" href="{{ url_for('tickets.index') }}">Clear filters</a>
+                    {% else %}You have not submitted a ticket yet. <a class="text-blue-400" href="{{ url_for('tickets.new_ticket') }}">Create your first ticket</a>{% endif %}
+                </td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="border-t border-gray-800 px-5 py-3 text-xs text-gray-500">{{ tickets|length }} ticket{% if tickets|length != 1 %}s{% endif %} shown</div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/student_ticket_updates.js') }}" defer></script>
+{% endblock %}

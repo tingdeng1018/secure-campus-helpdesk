@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}Ticket Queue - Secure Campus Helpdesk{% endblock %}
+
+{% block main_class %}max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8{% endblock %}
+
+{% block content %}
+<div class="flex flex-col md:flex-row md:justify-between md:items-end mb-8 gap-4">
+    <div>
+        <h1 class="text-3xl font-bold tracking-tight text-white mb-2">Ticket Queue</h1>
+        <p class="text-gray-400 text-sm">Manage and monitor academic infrastructure requests and system incidents.</p>
+    </div>
+    
+    {% set high_priority_count = tickets | selectattr("priority", "equalto", "High") | list | length %}
+    <div class="flex gap-4">
+        <div class="bg-[#1A1A1A] border border-gray-800 rounded-lg px-4 py-2 flex items-center justify-between min-w-[120px] shadow-md">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-gray-500">Total Filtered</span>
+            <span class="text-xl font-bold text-white">{{ tickets|length }}</span>
+        </div>
+        <div class="bg-[#2a1111] border border-[#3a1111] rounded-lg px-4 py-2 flex items-center justify-between min-w-[120px] shadow-md">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-red-500">Critical / High</span>
+            <span class="text-xl font-bold text-red-500">{{ '%02d' % high_priority_count }}</span>
+        </div>
+    </div>
+</div>
+
+<form method="get" class="bg-[#1A1A1A] border border-gray-800 rounded-xl p-5 mb-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-8 gap-4 shadow-xl">
+    <div class="space-y-2">
+        <label for="search" class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Search</label>
+        <input id="search" name="search" value="{{ filters.get('search', '') }}" placeholder="ID, title, requester" class="w-full bg-[#111] border border-[#333] text-gray-300 text-sm rounded-md px-3 py-2.5">
+    </div>
+    
+    <div class="space-y-2">
+        <label for="status" class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Status Filter</label>
+        <div class="relative">
+            <select id="status" name="status" class="w-full bg-[#111] border border-[#333] text-gray-300 text-sm rounded-md pl-4 pr-10 py-2.5 outline-none focus:border-blue-500 appearance-none font-medium transition-colors">
+                <option value="">All Statuses</option>
+                {% for status in statuses %}
+                    <option value="{{ status }}" {% if filters.get('status') == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+            </select>
+            <svg class="w-4 h-4 text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+    </div>
+
+    <div class="space-y-2">
+        <label for="category" class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Category</label>
+        <select id="category" name="category" class="w-full bg-[#111] border border-[#333] text-gray-300 text-sm rounded-md px-3 py-2.5">
+            <option value="">All Categories</option>
+            {% for category in categories %}<option value="{{ category }}" {% if filters.get('category') == category %}selected{% endif %}>{{ category }}</option>{% endfor %}
+        </select>
+    </div>
+
+    <div class="space-y-2">
+        <label for="assigned_to" class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Assigned To</label>
+        <select id="assigned_to" name="assigned_to" class="w-full bg-[#111] border border-[#333] text-gray-300 text-sm rounded-md px-3 py-2.5">
+            <option value="">All assignments</option>
+            <option value="unassigned" {% if filters.get('assigned_to') == 'unassigned' %}selected{% endif %}>Unassigned</option>
+            {% for assignee in assignees %}<option value="{{ assignee.id }}" {% if filters.get('assigned_to') == (assignee.id|string) %}selected{% endif %}>{{ assignee.full_name or assignee.username }}</option>{% endfor %}
+        </select>
+    </div>
+
+    <div class="space-y-2">
+        <label for="priority" class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Priority</label>
+        <div class="relative">
+            <select id="priority" name="priority" class="w-full bg-[#111] border border-[#333] text-gray-300 text-sm rounded-md pl-4 pr-10 py-2.5 outline-none focus:border-blue-500 appearance-none font-medium transition-colors">
+                <option value="">Any Priority</option>
+                {% for priority in priorities %}
+                    <option value="{{ priority }}" {% if filters.get('priority') == priority %}selected{% endif %}>{{ priority }}</option>
+                {% endfor %}
+            </select>
+            <svg class="w-4 h-4 text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+    </div>
+
+    <div class="space-y-2">
+        <label for="sort_by" class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Sort By</label>
+        <div class="relative">
+            <select id="sort_by" name="sort_by" class="w-full bg-[#111] border border-[#333] text-gray-300 text-sm rounded-md pl-4 pr-10 py-2.5 outline-none focus:border-blue-500 appearance-none font-medium transition-colors">
+                {% for field in sort_fields %}
+                    <option value="{{ field }}" {% if filters.get('sort_by', 'created_at') == field %}selected{% endif %}>{{ field.replace('_', ' ').title() }}</option>
+                {% endfor %}
+            </select>
+            <svg class="w-4 h-4 text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+    </div>
+
+    <div class="space-y-2">
+        <label for="sort_dir" class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Direction</label>
+        <div class="relative">
+            <select id="sort_dir" name="sort_dir" class="w-full bg-[#111] border border-[#333] text-gray-300 text-sm rounded-md pl-4 pr-10 py-2.5 outline-none focus:border-blue-500 appearance-none font-medium transition-colors">
+                <option value="desc" {% if filters.get('sort_dir', 'desc') == 'desc' %}selected{% endif %}>Descending</option>
+                <option value="asc" {% if filters.get('sort_dir') == 'asc' %}selected{% endif %}>Ascending</option>
+            </select>
+            <svg class="w-4 h-4 text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+    </div>
+
+    <div class="flex items-end">
+        <button type="submit" class="w-full bg-[#0a4d9c] hover:bg-[#165eb3] text-white py-2.5 rounded-md font-bold text-sm transition-colors shadow-lg shadow-blue-900/20">
+            Apply Filters
+        </button>
+    </div>
+</form>
+
+<div class="bg-[#1A1A1A] border border-gray-800 rounded-xl overflow-hidden flex flex-col shadow-2xl">
+    <div class="p-5 border-b border-gray-800 flex justify-between items-center gap-3">
+        <h3 class="text-lg font-bold text-white">System Incidents</h3>
+        <a href="{{ url_for('dashboard.export_tickets', status=filters.get('status'), priority=filters.get('priority'), category=filters.get('category'), search=filters.get('search')) }}" class="text-xs font-bold text-blue-400 hover:text-blue-300">Export CSV</a>
+    </div>
+    
+    <div class="overflow-x-auto flex-1">
+        <table class="w-full text-left text-sm whitespace-nowrap">
+            <thead class="bg-[#141414] text-[10px] uppercase text-gray-500 font-bold border-b border-gray-800">
+                <tr>
+                    <th class="px-6 py-4">Ticket Info</th>
+                    <th class="px-6 py-4">Category</th>
+                    <th class="px-6 py-4">Requester</th>
+                    <th class="px-6 py-4">Status</th>
+                    <th class="px-6 py-4">Priority</th>
+                    <th class="px-6 py-4">Assigned To</th>
+                    <th class="px-6 py-4">Updated</th>
+                    <th class="px-6 py-4 text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+                {% for ticket in tickets %}
+                
+                {% set s_upper = ticket.status | upper %}
+                {% if 'PROGRESS' in s_upper %}
+                    {% set status_color = 'bg-blue-500/10 text-blue-400 border-blue-500/20' %}
+                {% elif 'RESOLVE' in s_upper or 'CLOSE' in s_upper %}
+                    {% set status_color = 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' %}
+                {% elif 'OPEN' in s_upper or 'SUBMIT' in s_upper %}
+                    {% set status_color = 'bg-orange-500/10 text-orange-400 border-orange-500/20' %}
+                {% else %}
+                    {% set status_color = 'bg-[#222] text-gray-400 border-[#333]' %}
+                {% endif %}
+
+                {% set p_upper = ticket.priority | upper %}
+                {% if p_upper == 'HIGH' or p_upper == 'CRITICAL' %}
+                    {% set p_text = 'text-red-500' %}
+                    {% set p_dot = 'bg-red-500' %}
+                {% elif p_upper == 'MEDIUM' %}
+                    {% set p_text = 'text-orange-500' %}
+                    {% set p_dot = 'bg-orange-500' %}
+                {% else %}
+                    {% set p_text = 'text-gray-500' %}
+                    {% set p_dot = 'bg-gray-500' %}
+                {% endif %}
+
+                {% set initials = ticket.username[:2]|upper if ticket.username else 'UN' %}
+
+                <tr class="hover:bg-[#202020] transition-colors group">
+                    <td class="px-6 py-4">
+                        <div class="font-bold text-gray-200 text-sm mb-1">{{ ticket.title }}</div>
+                        <div class="text-xs text-gray-500 font-medium">
+                            #{{ ticket.id }} 
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 text-gray-300 font-semibold text-xs">
+                        {{ ticket.category }}
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-sm bg-[#333] text-[10px] font-bold flex items-center justify-center text-gray-300">
+                                {{ initials }}
+                            </div>
+                            <span class="text-xs font-semibold text-gray-300">{{ ticket.username }}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border {{ status_color }}">
+                            {{ ticket.status }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest {{ p_text }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ p_dot }}"></span>
+                            {{ ticket.priority }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-xs text-gray-400">{{ ticket.assigned_to_username or 'Unassigned' }}</td>
+                    <td class="px-6 py-4 text-gray-400 font-medium text-xs">
+                        {{ ticket.updated_at }}
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <a href="{{ url_for('tickets.detail', ticket_id=ticket.id) }}" class="inline-block text-gray-400 hover:text-white transition-colors p-1.5 rounded hover:bg-[#333]">
+                            <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="px-6 py-12 text-center text-gray-500">
+                        <div class="flex flex-col items-center">
+                            <svg class="w-12 h-12 mb-4 text-gray-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                            <span class="font-medium">No tickets found matching your criteria.</span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    {% if tickets %}
+    <div class="p-4 border-t border-gray-800 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs font-medium text-gray-500 bg-[#141414]">
+        <div>{{ tickets|length }} matching ticket{% if tickets|length != 1 %}s{% endif %}</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

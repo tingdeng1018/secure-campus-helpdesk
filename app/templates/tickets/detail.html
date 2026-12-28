@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block title %}Ticket Detail - Secure Campus Helpdesk{% endblock %}
+
+{% block main_class %}max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12{% endblock %}
+
+{% block content %}
+<div class="flex flex-col md:flex-row md:justify-between md:items-end mb-8 gap-4">
+    <div>
+        <h2 class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mb-2 flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            Incident Report
+        </h2>
+        <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-white">{{ ticket.title }}</h1>
+    </div>
+    <a href="{{ url_for('tickets.index') }}" class="text-xs font-bold text-gray-400 hover:text-white transition-colors flex items-center gap-1.5 bg-[#1A1A1A] border border-gray-800 px-4 py-2.5 rounded-md hover:bg-[#222]">
+        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Return to Queue
+    </a>
+</div>
+
+{% set s_upper = ticket.status | upper %}
+{% if 'PROGRESS' in s_upper %}
+    {% set status_color = 'bg-blue-500/10 text-blue-400 border-blue-500/20' %}
+    {% set dot_color = 'bg-blue-400' %}
+{% elif 'RESOLVE' in s_upper or 'CLOSE' in s_upper %}
+    {% set status_color = 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' %}
+    {% set dot_color = 'bg-emerald-500' %}
+{% elif 'OPEN' in s_upper or 'SUBMIT' in s_upper %}
+    {% set status_color = 'bg-orange-500/10 text-orange-400 border-orange-500/20' %}
+    {% set dot_color = 'bg-orange-400' %}
+{% else %}
+    {% set status_color = 'bg-gray-800 text-gray-400 border-gray-700' %}
+    {% set dot_color = 'bg-gray-500' %}
+{% endif %}
+
+{% set p_upper = ticket.priority | upper %}
+{% if p_upper == 'HIGH' or p_upper == 'CRITICAL' %}
+    {% set p_text = 'text-red-500' %}
+{% elif p_upper == 'MEDIUM' %}
+    {% set p_text = 'text-orange-500' %}
+{% else %}
+    {% set p_text = 'text-gray-400' %}
+{% endif %}
+
+<div class="grid grid-cols-1 {% if is_admin %}lg:grid-cols-3{% else %}lg:grid-cols-1 max-w-4xl mx-auto{% endif %} gap-8">
+    
+    <div class="{% if is_admin %}lg:col-span-2{% endif %} flex flex-col gap-6">
+        <div class="bg-[#1A1A1A] border border-gray-800 rounded-xl p-6 md:p-8 shadow-2xl">
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8 pb-8 border-b border-gray-800/50">
+                <div>
+                    <dt class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Requester</dt>
+                    <dd class="text-sm font-semibold text-white flex items-center gap-2">
+                        <div class="w-5 h-5 rounded bg-gray-800 flex items-center justify-center text-[9px] text-gray-400">{{ ticket.username[:2]|upper }}</div>
+                        {{ ticket.username }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Category</dt>
+                    <dd class="text-sm font-semibold text-gray-300" id="ticket-current-category">{{ ticket.category }}</dd>
+                </div>
+                <div>
+                    <dt class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Current Status</dt>
+                    <dd>
+                        <span id="ticket-current-status" data-value="{{ ticket.status }}" aria-live="polite" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border {{ status_color }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ dot_color }}"></span>
+                            <span class="ticket-status-label">{{ ticket.status }}</span>
+                        </span>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Priority</dt>
+                    <dd class="text-sm font-bold uppercase tracking-wide {{ p_text }}" id="ticket-current-priority">{{ ticket.priority }}</dd>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <dt class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+                    Description Payload
+                </dt>
+                <dd class="text-gray-300 text-sm leading-relaxed whitespace-pre-wrap bg-[#111] border border-gray-800 p-5 rounded-lg">{{ ticket.description }}</dd>
+            </div>
+
+            {% if ticket.image_path %}
+            <div>
+                <dt class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    Attached Evidence
+                </dt>
+                <dd>
+                    <div class="border border-gray-800 rounded-lg overflow-hidden bg-[#111] p-2 inline-block">
+                        <img src="{{ ticket.image_path }}" alt="Ticket attachment" class="max-w-full h-auto max-h-[400px] object-contain rounded border border-gray-800/50">
+                    </div>
+                </dd>
+            </div>
+            {% endif %}
+
+            <div class="mt-8 pt-8 border-t border-gray-800/50">
+                <dt class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-4">
+                    Status History
+                </dt>
+                <dd id="ticket-status-history" class="space-y-3" data-last-id="{{ status_history[-1].id if status_history else 0 }}">
+                    {% for item in status_history %}
+                        <div class="bg-[#111] border border-gray-800 rounded-lg px-4 py-3 text-xs text-gray-300">
+                            <div class="font-bold text-white">{{ item.old_status or 'Created' }} -> {{ item.new_status }}</div>
+                            <div class="text-gray-500 mt-1">
+                                {{ item.created_at }}
+                                {% if item.changed_by_username %} by {{ item.changed_by_username }}{% endif %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="ticket-history-empty bg-[#111] border border-gray-800 rounded-lg px-4 py-3 text-xs text-gray-500">
+                            No status changes recorded yet.
+                        </div>
+                    {% endfor %}
+                </dd>
+            </div>
+        </div>
+
+        <section class="bg-[#1A1A1A] border border-gray-800 rounded-xl p-6 md:p-8">
+            <div class="flex items-center justify-between gap-3 mb-5">
+                <div>
+                    <h2 class="text-lg font-bold text-white">Conversation</h2>
+                    <p class="text-xs text-gray-500 mt-1">Replies are visible to the student and helpdesk staff.</p>
+                </div>
+                {% if not is_admin %}
+                <form id="ticket-close-form" method="post"{% if ticket.status != 'Resolved' %} hidden{% endif %}>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="close">
+                    <button class="border border-gray-700 hover:border-gray-500 text-gray-300 px-3 py-2 rounded-md text-xs font-bold" type="submit">Close ticket</button>
+                </form>
+                {% endif %}
+            </div>
+            <div id="ticket-message-list"
+                 class="space-y-3 mb-2"
+                 data-poll-url="{{ url_for('tickets.ticket_messages', ticket_id=ticket.id) }}"
+                 data-last-id="{{ comments[-1].id if comments else 0 }}">
+                {% for comment in comments %}
+                <article class="ticket-message bg-[#111] border border-gray-800 rounded-lg px-4 py-3" data-message-id="{{ comment.id }}">
+                    <div class="flex justify-between gap-3 text-xs mb-2">
+                        <span class="font-bold text-gray-200">{{ comment.username or 'Former user' }} <span class="text-gray-500 font-normal">({{ comment.role or 'user' }})</span></span>
+                        <time class="text-gray-500">{{ comment.created_at }}</time>
+                    </div>
+                    <p class="text-sm text-gray-300 whitespace-pre-wrap break-words">{{ comment.body }}</p>
+                </article>
+                {% else %}
+                <p class="ticket-empty text-sm text-gray-500 border border-dashed border-gray-800 rounded-lg p-5 text-center">No replies yet.</p>
+                {% endfor %}
+            </div>
+            <p id="ticket-message-live-status" class="text-xs text-gray-500 mb-5" role="status" aria-live="polite"></p>
+            <form method="post" class="space-y-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="reply">
+                <label for="reply_body" class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest">Add a reply</label>
+                <textarea id="reply_body" name="body" rows="3" maxlength="5000" required placeholder="Write a message about this ticket..." class="w-full bg-[#111] border border-gray-800 text-white rounded-md px-4 py-3 text-sm"></textarea>
+                <button type="submit" class="bg-blue-700 hover:bg-blue-600 text-white px-4 py-2.5 rounded-md text-sm font-bold">Send reply</button>
+            </form>
+        </section>
+    </div>
+
+    {% if is_admin %}
+    <div class="lg:col-span-1">
+        <div class="bg-[#111] border border-blue-900/40 rounded-xl shadow-2xl relative overflow-hidden sticky top-24">
+            
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-600 to-indigo-600"></div>
+            
+            <div class="p-6 md:p-8">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-8 h-8 rounded bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Admin Override</h3>
+                </div>
+                <p class="text-[10px] text-gray-500 uppercase tracking-widest mb-6 border-b border-gray-800 pb-4">Sentinel Command Console</p>
+
+                <form method="post" class="space-y-5">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="update">
+
+                    <div class="space-y-2">
+                        <label for="category" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Category</label>
+                        <select id="category" name="category" required class="w-full bg-[#1A1A1A] border border-gray-800 text-white rounded-md px-4 py-2.5 text-sm">
+                            {% if ticket.category not in categories %}
+                                <option value="{{ ticket.category }}" selected>{{ ticket.category }} (legacy)</option>
+                            {% endif %}
+                            {% for category in categories %}
+                                <option value="{{ category }}" {% if ticket.category == category %}selected{% endif %}>{{ category }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label for="assigned_to" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Assigned admin</label>
+                        <select id="assigned_to" name="assigned_to" class="w-full bg-[#1A1A1A] border border-gray-800 text-white rounded-md px-4 py-2.5 text-sm">
+                            <option value="">Unassigned</option>
+                            {% for assignee in assignees %}
+                                <option value="{{ assignee.id }}" {% if ticket.assigned_to == assignee.id %}selected{% endif %}>{{ assignee.full_name or assignee.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <label for="status" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Update Status</label>
+                        <div class="relative">
+                            <select id="status" name="status" class="w-full bg-[#1A1A1A] border border-gray-800 text-white rounded-md pl-4 pr-10 py-2.5 outline-none focus:border-blue-500 transition-all text-sm appearance-none font-medium">
+                                {% for status in statuses %}
+                                    <option value="{{ status }}" {% if ticket.status == status %}selected{% endif %}>{{ status }}</option>
+                                {% endfor %}
+                            </select>
+                            <svg class="w-4 h-4 text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label for="priority" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Adjust Priority</label>
+                        <div class="relative">
+                            <select id="priority" name="priority" class="w-full bg-[#1A1A1A] border border-gray-800 text-white rounded-md pl-4 pr-10 py-2.5 outline-none focus:border-blue-500 transition-all text-sm appearance-none font-medium">
+                                {% for priority in priorities %}
+                                    <option value="{{ priority }}" {% if ticket.priority == priority %}selected{% endif %}>{{ priority }}</option>
+                                {% endfor %}
+                            </select>
+                            <svg class="w-4 h-4 text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label for="internal_notes" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex justify-between">
+                            <span>Internal Notes</span>
+                            <span class="text-gray-600">(Admin Only)</span>
+                        </label>
+                        <textarea id="internal_notes" name="internal_notes" rows="4" maxlength="1000" placeholder="Log resolution steps or internal remarks..."
+                            class="w-full bg-[#1A1A1A] border border-gray-800 text-white rounded-md px-4 py-3 outline-none focus:border-blue-500 transition-all text-sm font-medium resize-y">{{ ticket.internal_notes or '' }}</textarea>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" class="w-full bg-blue-700 hover:bg-blue-600 text-white px-4 py-3 rounded-md font-bold text-sm transition-all shadow-lg shadow-blue-900/20 flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                            Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ticket_messages.js', v='live-state-1') }}" defer></script>
+{% endblock %}

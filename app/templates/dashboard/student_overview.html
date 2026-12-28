@@ -1,0 +1,77 @@
+{% extends "student_live_fragment.html" if live else "base.html" %}
+{% block title %}Student Dashboard - Secure Campus Helpdesk{% endblock %}
+{% block main_class %}max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8{% endblock %}
+
+{% block content %}
+{% if not live %}
+<div class="mb-10">
+    <h1 class="text-4xl font-bold tracking-tight mb-2 text-white">Welcome, {{ session.get('username') }}.</h1>
+    <p class="text-gray-400">Manage your support requests and monitor resolution progress from one secure workspace.</p>
+</div>
+{% endif %}
+
+<div data-student-ticket-live>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+    <div class="bg-[#1A1A1A] border border-gray-800 rounded-xl p-6 shadow-xl">
+        <h2 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">Active Tickets</h2>
+        <div class="text-5xl font-bold text-white mb-2">{{ metrics.active_tickets }}</div>
+        <p class="text-lg text-gray-300 font-medium tracking-tight">Currently under review</p>
+    </div>
+    <div class="bg-[#1A1A1A] border border-gray-800 rounded-xl p-6 shadow-xl">
+        <h2 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">Resolved / Closed</h2>
+        <div class="text-5xl font-bold text-white mb-2">{{ metrics.resolved_tickets }}</div>
+        <p class="text-lg text-gray-300 font-medium tracking-tight">Completed support history</p>
+    </div>
+    <div class="bg-[#0A3254] rounded-xl p-6 border border-blue-500/20 shadow-xl">
+        <div class="bg-white/10 w-8 h-8 rounded-md flex items-center justify-center mb-4">
+            <span class="text-white text-sm font-bold">+</span>
+        </div>
+        <h2 class="text-xl font-bold text-white mb-2 leading-tight">Need Assistance?</h2>
+        <p class="text-blue-200 text-sm mb-6 leading-relaxed">Submit a new request with screenshots or device details.</p>
+        <a href="{{ url_for('tickets.new_ticket') }}" class="block w-full bg-[#111111] hover:bg-black text-white rounded-md py-3 font-semibold text-sm text-center transition-colors">
+            Submit New Ticket
+        </a>
+    </div>
+</div>
+
+<section class="bg-[#1A1A1A] border border-gray-800 rounded-xl overflow-hidden shadow-2xl">
+    <div class="p-6 border-b border-gray-800 flex justify-between items-center">
+        <h2 class="text-lg font-bold text-white">Recently Updated Activity</h2>
+        <a href="{{ url_for('tickets.index') }}" class="text-sm font-semibold text-white hover:text-blue-400 hidden sm:block">View All Tickets</a>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead class="bg-[#202020] text-xs uppercase text-gray-500 font-bold">
+                <tr>
+                    <th class="px-6 py-4">Reference</th>
+                    <th class="px-6 py-4">Inquiry Nature</th>
+                    <th class="px-6 py-4">Status</th>
+                    <th class="px-6 py-4">Last Pulse</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+                {% for ticket in metrics.recent_tickets %}
+                <tr class="hover:bg-[#202020] transition-colors">
+                    <td class="px-6 py-4 font-bold text-white">#{{ ticket.id }}</td>
+                    <td class="px-6 py-4">
+                        <div class="font-semibold text-gray-200">{{ ticket.title }}</div>
+                        <div class="text-xs text-gray-500">{{ ticket.category }} - {{ ticket.priority }}</div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-400/10 text-blue-400">{{ ticket.status }}</span>
+                    </td>
+                    <td class="px-6 py-4 text-gray-400 font-medium">{{ ticket.updated_at }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="px-6 py-12 text-center text-gray-500">No ticket activity yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/student_ticket_updates.js') }}" defer></script>
+{% endblock %}
